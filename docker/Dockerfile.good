@@ -1,10 +1,8 @@
 FROM node:20-alpine AS build
 WORKDIR /app
 
-COPY package.json ./
-RUN npm install --omit=dev
-
-COPY app ./app
+COPY app/ ./app/
+RUN npm install --omit=dev --prefix ./app
 
 FROM node:20-alpine AS runtime
 WORKDIR /app
@@ -12,7 +10,6 @@ WORKDIR /app
 ENV NODE_ENV=production \
     PORT=3000
 
-COPY --from=build /app/package.json ./package.json
 COPY --from=build /app/app ./app
 
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup && chown -R appuser:appgroup /app

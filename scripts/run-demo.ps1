@@ -4,7 +4,7 @@ $OutputDir = Join-Path $PSScriptRoot '..\demo-output'
 New-Item -ItemType Directory -Force -Path $OutputDir | Out-Null
 
 Write-Host 'Building the intentionally insecure image...'
-docker build -f Dockerfile.bad -t $ImageName .
+docker build -f docker/Dockerfile.bad -t $ImageName .
 
 Write-Host 'Recording image size...'
 docker images $ImageName --format 'table {{.Repository}}:{{.Tag}}\t{{.Size}}' | Tee-Object -FilePath (Join-Path $OutputDir 'image-size.txt')

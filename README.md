@@ -1,34 +1,100 @@
 # BloatedShip
 
-This project provides a minimal Node.js service with a single health endpoint at `/health` that returns `200 OK`.
+BloatedShip is a small container-hardening demo project. It shows how a simple Node.js service can be packaged into a Docker image, compared against a bloated/insecure version, and then improved into a leaner and safer image.
+
+## What this project demonstrates
+
+- A minimal Node app exposing `/health` and a simple landing page.
+- A bloated Docker image for the "before" state.
+- A leaner Docker image for the "after" state.
+- Security scanning with Trivy to show vulnerability differences.
+- A simple CI workflow that builds both images and only publishes the hardened image if it passes the scan.
+
+## Architecture diagram
+
+```text
+User / Browser
+   │
+   ▼
+Node.js App (Container)
+   │
+   ├── /health  -> returns OK
+   └── /        -> simple demo landing page
+```
+
+## Prerequisites
+
+- Docker Desktop
+- Trivy
+- PowerShell 7+ (recommended on Windows)
+- Optional: kubectl for the Kubernetes deployment demo
+
+## Run locally manually
+
+### 1) Build the bloated image
+
+```powershell
+docker build -f docker/Dockerfile.bad -t bloatedship:bad .
+```
+
+### 2) Run the bloated image
+
+```powershell
+docker run --rm -p 3000:3000 bloatedship:bad
+```
+
+Open http://localhost:3000/health in a browser or run:
+
+```powershell
+curl http://localhost:3000/health
+```
+
+### 3) Build the lean image
+
+```powershell
+docker build -f docker/Dockerfile.good -t bloatedship:good .
+```
+
+### 4) Run the lean image
+
+```powershell
+docker run --rm -p 3001:3000 bloatedship:good
+```
+
+Open http://localhost:3001/health or run:
+
+```powershell
+curl http://localhost:3001/health
+```
+
+### 5) Compare image sizes
+
+```powershell
+docker images --format "table {{.Repository}}\t{{.Tag}}\t{{.Size}}" | findstr /I "bloatedship"
+```
+
+### 6) Scan both images with Trivy
+
+```powershell
+docker run --rm -v //var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.53.0 image --severity HIGH,CRITICAL bloatedship:bad
+docker run --rm -v //var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.53.0 image --severity HIGH,CRITICAL bloatedship:good
+```
+
+## Optional Kubernetes demo
+
+```powershell
+kubectl apply -f k8s/deployment.yaml
+kubectl get pods
+kubectl get svc
+```
+
+## CI and interview answer
+
+The GitHub Actions workflow builds both Dockerfiles, scans both images, and only publishes the hardened image to GHCR if its scan passes. The insecure image is still scanned for comparison, but it does not block the pipeline.
 
 ## Project structure
 
 - `app/` contains the application code.
-- `docker/` contains an intentionally insecure Dockerfile and a placeholder for a hardened Dockerfile.
-- `.github/workflows/` contains a GitHub Actions workflow for building the image and running Trivy.
-- `k8s/` contains a placeholder Kubernetes deployment manifest.
-
-## Run locally
-
-```bash
-npm start
-```
-
-Then open http://localhost:3000/health.
-
-## Container notes
-
-- The Dockerfile in `docker/Dockerfile` is intentionally insecure to demonstrate common container-hardening issues.
-- The Dockerfile in `docker/Dockerfile.good` is a safer starting point for production use.
-- A root-level [Dockerfile.bad](Dockerfile.bad) is also included for the requested before-demo scenario.
-
-## Demo commands
-
-Once Docker Desktop and Trivy are available locally, run:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\run-demo.ps1
-```
-
-This will build the image, record its size, and run Trivy for the before-demo evidence.
+- `docker/` contains the bloated and hardened Dockerfiles.
+- `.github/workflows/` contains the CI pipeline that builds and scans the images.
+- `k8s/` contains a basic Kubernetes deployment manifest.

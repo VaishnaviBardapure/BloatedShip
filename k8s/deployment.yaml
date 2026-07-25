@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
         - name: bloatedship
-          image: bloatedship:latest
+          image: ghcr.io/vaishnavibardapure/bloatedship:latest
           ports:
             - containerPort: 3000
 ---
